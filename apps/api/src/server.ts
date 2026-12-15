@@ -155,6 +155,6 @@ app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.Nex
   const code=message==='ROOM_UNAVAILABLE'?409:message==='NOT_FOUND'?404:message==='INVALID_STATE'?409:500;
   res.status(code).json({error:{code:code===500?'INTERNAL_ERROR':message,message:code===500?'An unexpected error occurred':message}});
 });
-const port=Number(process.env.API_PORT||4000);
+const port=Number(process.env.PORT||process.env.API_PORT||4000);
 if(require.main===module) app.listen(port,()=>console.log(`TripSphere API listening on ${port}`));
 export {app,prisma};
