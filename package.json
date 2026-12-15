@@ -1,0 +1,25 @@
+{
+  "name": "tripsphere",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w @tripsphere/api\" \"npm run dev -w @tripsphere/web\"",
+    "build": "npm run build -w @tripsphere/api && npm run build -w @tripsphere/web",
+    "test": "npm run test -w @tripsphere/api",
+    "lint": "npm run lint -w @tripsphere/api && npm run lint -w @tripsphere/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true
+  }
+}

@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tripsphere
+      POSTGRES_PASSWORD: tripsphere_dev
+      POSTGRES_DB: tripsphere
+    ports: ["5438:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tripsphere -d tripsphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6383:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./apps/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tripsphere:tripsphere_dev@postgres:5432/tripsphere?schema=public
+      REDIS_URL: redis://redis:6379
+    ports: ["4003:4000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  python:
+    build: ./services/python
+    ports: ["8001:8000"]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4003/api/v1
+    ports: ["3004:3000"]
+    depends_on: [api]
+volumes:
+  postgres_data:
+

@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TRAVELER
+  PROPERTY_MANAGER
+  SUPPORT
+  ADMIN
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+  PAYMENT_FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  role         Role          @default(TRAVELER)
+  reservations Reservation[]
+  properties   Property[]    @relation("ManagedProperties")
+  createdAt    DateTime      @default(now())
+}
+
+model Property {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String
+  destination String
+  country     String
+  address     String
+  imageUrl    String
+  rating      Float      @default(4.5)
+  amenities   String[]
+  managerId   String?
+  manager     User?      @relation("ManagedProperties", fields: [managerId], references: [id])
+  rooms       RoomType[]
+  createdAt   DateTime   @default(now())
+
+  @@index([destination])
+}
+
+model RoomType {
+  id           String         @id @default(uuid())
+  propertyId   String
+  property     Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name         String
+  description  String
+  capacity     Int
+  totalUnits   Int
+  baseRate     Decimal        @db.Decimal(12, 2)
+  inventory    InventoryDay[]
+  reservations Reservation[]
+}
+
+model InventoryDay {
+  id         String   @id @default(uuid())
+  roomTypeId String
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  available  Int
+
+  @@unique([roomTypeId, date])
+  @@index([date])
+}
+
+model Reservation {
+  id            String        @id @default(uuid())
+  reference     String        @unique
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  roomTypeId    String
+  roomType      RoomType      @relation(fields: [roomTypeId], references: [id])
+  checkIn       DateTime      @db.Date
+  checkOut      DateTime      @db.Date
+  guests        Int
+  rooms         Int           @default(1)
+  status        BookingStatus @default(HELD)
+  total         Decimal       @db.Decimal(12, 2)
+  holdExpiresAt DateTime?
+  payment       Payment?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([roomTypeId, checkIn, checkOut])
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  reservationId     String        @unique
+  reservation       Reservation   @relation(fields: [reservationId], references: [id])
+  providerReference String?       @unique
+  idempotencyKey    String        @unique
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+}
+
+model Cancellation {
+  id            String   @id @default(uuid())
+  reservationId String   @unique
+  reason        String
+  refundAmount  Decimal  @db.Decimal(12, 2)
+  createdAt     DateTime @default(now())
+}
+
+model WebhookEvent {
+  id              String   @id @default(uuid())
+  providerEventId String   @unique
+  eventType       String
+  processedAt     DateTime @default(now())
+}
